@@ -1,0 +1,142 @@
+// Importa foundation.dart para poder extender de ChangeNotifier.
+import 'package:flutter/foundation.dart';
+// Importa shared_preferences para guardar datos de forma permanente en el dispositivo.
+import 'package:shared_preferences/shared_preferences.dart';
+// Importa el modelo Perfume.
+import '../models/perfume_model.dart';
+// Importa el servicio de red para consumir la API.
+import '../services/perfume_service.dart';
+
+// Clase Provider que administra el estado global de la app y notifica cambios a la interfaz.
+class PerfumeProvider extends ChangeNotifier {
+  // Instancia privada del servicio que consulta la API.
+  final PerfumeService _service = PerfumeService();
+
+  // Clave constante para guardar la lista de IDs favoritos en almacenamiento local.
+  static const String _favoritesKey = 'brisa_favorite_ids';
+  // Clave constante para guardar la preferencia de modo oscuro en almacenamiento local.
+  static const String _darkModeKey = 'brisa_dark_mode';
+
+  // Lista interna con todos los perfumes traídos de la API.
+  List<Perfume> _perfumes = [];
+  // Conjunto (Set) de IDs de perfumes marcados como favoritos para búsquedas rápidas.
+  Set<int> _favoriteIds = {};
+  // Bandera que indica si la app está cargando datos desde internet.
+  bool _isLoading = false;
+  // Mensaje de error en caso de que falle la petición HTTP (null si no hay error).
+  String? _errorMessage;
+  // Texto escrito por el usuario en la barra de búsqueda.
+  String _searchQuery = '';
+  // Bandera que indica si el tema oscuro está activado (componente de investigación).
+  bool _isDarkMode = false;
+
+  // Getter público que expone el estado de carga.
+  bool get isLoading => _isLoading;
+  // Getter público que expone el mensaje de error actual.
+  String? get errorMessage => _errorMessage;
+  // Getter público que indica si el modo oscuro está activo.
+  bool get isDarkMode => _isDarkMode;
+  // Getter público que devuelve la cantidad total de favoritos.
+  int get favoritesCount => _favoriteIds.length;
+
+  // Getter que devuelve los perfumes filtrados según lo que el usuario escriba en el buscador.
+  List<Perfume> get filteredPerfumes {
+    // Si no hay texto de búsqueda, retorna la lista completa.
+    if (_searchQuery.trim().isEmpty) return _perfumes;
+    // Convierte la búsqueda a minúsculas para comparar sin importar mayúsculas.
+    final String query = _searchQuery.toLowerCase();
+    // Filtra por nombre del perfume o por marca.
+    return _perfumes.where((perfume) {
+      return perfume.title.toLowerCase().contains(query) ||
+          perfume.brand.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  // Getter que devuelve únicamente los objetos Perfume que están en el conjunto de favoritos.
+  List<Perfume> get favoritePerfumes {
+    return _perfumes.where((p) => _favoriteIds.contains(p.id)).toList();
+  }
+
+  // Método inicial que carga las preferencias locales y luego descarga el catálogo.
+  Future<void> initApp() async {
+    // Primero lee favoritos y modo oscuro guardados en el dispositivo.
+    await _loadLocalPreferences();
+    // Después consulta la API REST para llenar el catálogo.
+    await loadPerfumes();
+  }
+
+  // Carga los datos guardados en SharedPreferences al abrir la aplicación.
+  Future<void> _loadLocalPreferences() async {
+    // Obtiene la instancia del almacenamiento local del dispositivo.
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    // Lee la lista de IDs guardados como texto (o lista vacía si es la primera vez).
+    final List<String> savedIds = prefs.getStringList(_favoritesKey) ?? [];
+    // Convierte cada texto a entero y lo guarda en el Set de favoritos.
+    _favoriteIds = savedIds.map(int.parse).toSet();
+    // Lee la preferencia del tema oscuro (por defecto false = tema claro).
+    _isDarkMode = prefs.getBool(_darkModeKey) ?? false;
+    // Avisa a los widgets que las preferencias ya fueron cargadas.
+    notifyListeners();
+  }
+
+  // Consulta la API de perfumes manejando estados de carga y error (Requisito R5).
+  Future<void> loadPerfumes() async {
+    // Activa el indicador de carga y limpia cualquier error previo.
+    _isLoading = true;
+    _errorMessage = null;
+    // Notifica a la pantalla para mostrar el CircularProgressIndicator.
+    notifyListeners();
+
+    try {
+      // Espera la respuesta del servicio HTTP.
+      _perfumes = await _service.fetchPerfumes();
+    } catch (e) {
+      // Si falla (sin internet, timeout, etc.), guarda un mensaje amigable para el usuario.
+      _errorMessage = "No se pudo conectar con Brisa d' Essència.\nDetalle: $e";
+    } finally {
+      // Siempre desactiva el indicador de carga al terminar (haya éxito o error).
+      _isLoading = false;
+      // Notifica a la pantalla para dibujar los resultados o el error.
+      notifyListeners();
+    }
+  }
+
+  // Actualiza el texto del buscador y refresca la lista filtrada.
+  void updateSearchQuery(String value) {
+    _searchQuery = value;
+    notifyListeners();
+  }
+
+  // Verifica si un perfume específico (por su ID) está marcado como favorito.
+  bool isFavorite(int perfumeId) => _favoriteIds.contains(perfumeId);
+
+  // Agrega o quita un perfume de favoritos y guarda el cambio en SharedPreferences (Requisito R6).
+  Future<void> toggleFavorite(int perfumeId) async {
+    // Si ya es favorito, lo elimina; si no, lo agrega.
+    if (_favoriteIds.contains(perfumeId)) {
+      _favoriteIds.remove(perfumeId);
+    } else {
+      _favoriteIds.add(perfumeId);
+    }
+    // Actualiza la interfaz inmediatamente.
+    notifyListeners();
+
+    // Persiste la nueva lista de IDs en el almacenamiento local del dispositivo.
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final List<String> idsAsText =
+        _favoriteIds.map((id) => id.toString()).toList();
+    await prefs.setStringList(_favoritesKey, idsAsText);
+  }
+
+  // Cambia entre tema claro y oscuro y guarda la elección para recordarla al reabrir la app.
+  Future<void> toggleTheme(bool value) async {
+    // Actualiza el estado del tema.
+    _isDarkMode = value;
+    // Redibuja MaterialApp con el nuevo tema.
+    notifyListeners();
+
+    // Guarda el valor booleano en SharedPreferences.
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_darkModeKey, _isDarkMode);
+  }
+}
