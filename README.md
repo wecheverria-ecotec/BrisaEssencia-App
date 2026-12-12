@@ -28,6 +28,7 @@ Aplicación móvil y web desarrollada en Flutter para explorar un catálogo de p
 ## Funcionalidades implementadas
 
 * **Catálogo dinámico y búsqueda (R1, R4):** Cuadrícula responsiva (`GridView.builder`) con tarjetas personalizadas (`PerfumeCard`) y filtrado en tiempo real por nombre o marca.
+* **Orden del catálogo:** Selector con `ChoiceChip` para ordenar los resultados por relevancia, menor o mayor precio y mejor calificación; se combina con la búsqueda.
 * **Navegación y detalle de producto (R1):** Paso tipado de objetos `Perfume` hacia la pantalla de detalle con calificación, precio, descripción y acceso directo a reserva.
 * **Consumo asíncrono de API REST (R2, R3):** Peticiones HTTP mediante `PerfumeService` (`async/await`, `Future` y control de `timeout`) deserializadas hacia el modelo `Perfume` con *null safety*.
 * **Manejo de estados de carga y error (R5):** Indicador visual de carga (`CircularProgressIndicator`), pantalla informativa ante fallos de red y botón funcional **Reintentar**.
