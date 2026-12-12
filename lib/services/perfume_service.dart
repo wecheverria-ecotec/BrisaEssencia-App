@@ -11,15 +11,22 @@ class PerfumeService {
   static const String _baseUrl =
       'https://dummyjson.com/products/category/fragrances';
 
+  // Cliente HTTP y tiempo máximo de espera; las pruebas pueden reemplazarlos.
+  final http.Client _client;
+  final Duration timeout;
+
+  PerfumeService({
+    http.Client? client,
+    this.timeout = const Duration(seconds: 20),
+  }) : _client = client ?? http.Client();
+
   // Método asíncrono que retorna una promesa (Future) con la lista de perfumes.
   Future<List<Perfume>> fetchPerfumes() async {
     // Convierte la cadena de texto de la URL en un objeto Uri válido para http.
     final Uri uri = Uri.parse(_baseUrl);
 
-    // Envía una petición HTTP GET y espera la respuesta con un límite máximo de 10 segundos.
-    final http.Response response = await http
-        .get(uri)
-        .timeout(const Duration(seconds: 20));
+    // Envía una petición HTTP GET y espera la respuesta como máximo el tiempo indicado (20 s por defecto).
+    final http.Response response = await _client.get(uri).timeout(timeout);
 
     // Verifica si el servidor respondió con código 200 (OK - petición exitosa).
     if (response.statusCode == 200) {

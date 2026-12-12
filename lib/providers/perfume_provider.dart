@@ -10,7 +10,11 @@ import '../services/perfume_service.dart';
 // Clase Provider que administra el estado global de la app y notifica cambios a la interfaz.
 class PerfumeProvider extends ChangeNotifier {
   // Instancia privada del servicio que consulta la API.
-  final PerfumeService _service = PerfumeService();
+  final PerfumeService _service;
+
+  // Recibe un servicio opcional para poder probar el provider sin conexión real.
+  PerfumeProvider({PerfumeService? service})
+    : _service = service ?? PerfumeService();
 
   // Clave constante para guardar la lista de IDs favoritos en almacenamiento local.
   static const String _favoritesKey = 'brisa_favorite_ids';
