@@ -94,9 +94,12 @@ class PerfumeProvider extends ChangeNotifier {
     try {
       // Espera la respuesta del servicio HTTP.
       _perfumes = await _service.fetchPerfumes();
-    } catch (e) {
-      // Si falla (sin internet, timeout, etc.), guarda un mensaje amigable para el usuario.
-      _errorMessage = "No se pudo conectar con Brisa d' Essència.\nDetalle: $e";
+    } on CatalogException catch (e) {
+      // El servicio ya entrega un mensaje claro según el tipo de fallo.
+      _errorMessage = e.message;
+    } catch (_) {
+      // Cualquier otro fallo se muestra sin detalles técnicos.
+      _errorMessage = 'Ocurrió un error inesperado al cargar el catálogo.';
     } finally {
       // Siempre desactiva el indicador de carga al terminar (haya éxito o error).
       _isLoading = false;
