@@ -1,14 +1,24 @@
 // Importa Material Design de Flutter.
 import 'package:material_ui/material_ui.dart';
+// Importa los formateadores para aceptar solo dígitos en la cantidad.
+import 'package:flutter/services.dart';
 // Importa la paleta institucional.
 import '../theme/app_theme.dart';
+// Importa las reglas de validación del formulario.
+import '../utils/validators.dart';
 
 // Pantalla de formulario para reservar un perfume en Brisa d' Essència (Requisito R7).
 class OrderFormScreen extends StatefulWidget {
   // Nombre opcional del perfume si el usuario llega desde la pantalla de detalle.
   final String? initialPerfumeName;
+  // Unidades disponibles del perfume elegido; null si se llega desde el catálogo.
+  final int? availableStock;
 
-  const OrderFormScreen({super.key, this.initialPerfumeName});
+  const OrderFormScreen({
+    super.key,
+    this.initialPerfumeName,
+    this.availableStock,
+  });
 
   @override
   State<OrderFormScreen> createState() => _OrderFormScreenState();
@@ -52,7 +62,7 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
         SnackBar(
           backgroundColor: AppTheme.olivePrimary,
           content: Text(
-            'Reserva registrada para ${_nameController.text} (${_quantityController.text} u. de ${_perfumeController.text}).',
+            'Reserva registrada para ${_nameController.text.trim()} (${_quantityController.text.trim()} u. de ${_perfumeController.text.trim()}).',
             style: const TextStyle(color: Colors.white),
           ),
         ),
@@ -64,6 +74,11 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Tope de unidades: 10, o el stock del perfume si es menor.
+    final int maxQuantity = ReservationValidators.maxQuantity(
+      widget.availableStock,
+    );
+
     return Scaffold(
       appBar: AppBar(title: const Text('Reservar Fragancia')),
       body: SingleChildScrollView(
@@ -88,19 +103,11 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                   prefixIcon: Icon(Icons.person_outline),
                   border: OutlineInputBorder(),
                 ),
-                validator: (String? value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Por favor ingresa tu nombre.';
-                  }
-                  if (value.trim().length < 3) {
-                    return 'El nombre debe tener al menos 3 caracteres.';
-                  }
-                  return null; // Retorna null cuando el campo es válido.
-                },
+                validator: ReservationValidators.name,
               ),
               const SizedBox(height: 14),
 
-              // Campo 2: Correo electrónico (Validación 2: formato válido con @ y punto).
+              // Campo 2: Correo electrónico (Validación 2: formato usuario@dominio.ext).
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -108,52 +115,43 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
                   labelText: 'Correo electrónico',
                   prefixIcon: Icon(Icons.email_outlined),
                   border: OutlineInputBorder(),
+                  // El mensaje de error del correo ocupa dos líneas en pantallas angostas.
+                  errorMaxLines: 2,
                 ),
-                validator: (String? value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Por favor ingresa tu correo.';
-                  }
-                  if (!value.contains('@') || !value.contains('.')) {
-                    return 'Ingresa un correo electrónico válido (ej. usuario@dominio.com).';
-                  }
-                  return null;
-                },
+                validator: ReservationValidators.email,
               ),
               const SizedBox(height: 14),
 
               // Campo 3: Perfume deseado (Validación 3: no puede quedar vacío).
+              // Si llega desde el detalle queda fijo, porque el tope de cantidad depende de ese perfume.
               TextFormField(
                 controller: _perfumeController,
+                readOnly: widget.initialPerfumeName != null,
                 decoration: const InputDecoration(
                   labelText: 'Nombre del perfume',
                   prefixIcon: Icon(Icons.spa_outlined),
                   border: OutlineInputBorder(),
                 ),
-                validator: (String? value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Indica el nombre del perfume que deseas reservar.';
-                  }
-                  return null;
-                },
+                validator: ReservationValidators.perfume,
               ),
               const SizedBox(height: 14),
 
-              // Campo 4: Cantidad (Validación 4: número entero entre 1 y 10).
+              // Campo 4: Cantidad (Validación 4: entero entre 1 y 10, sin superar el stock).
               TextFormField(
                 controller: _quantityController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Cantidad (1 a 10)',
-                  prefixIcon: Icon(Icons.numbers),
-                  border: OutlineInputBorder(),
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: maxQuantity == 0
+                      ? 'Cantidad (sin unidades disponibles)'
+                      : 'Cantidad (1 a $maxQuantity)',
+                  prefixIcon: const Icon(Icons.numbers),
+                  border: const OutlineInputBorder(),
                 ),
-                validator: (String? value) {
-                  final int? qty = int.tryParse(value ?? '');
-                  if (qty == null || qty < 1 || qty > 10) {
-                    return 'Ingresa un número válido entre 1 y 10.';
-                  }
-                  return null;
-                },
+                validator: (String? value) => ReservationValidators.quantity(
+                  value,
+                  stock: widget.availableStock,
+                ),
               ),
               const SizedBox(height: 24),
 
