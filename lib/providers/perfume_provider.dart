@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // Importa el modelo Perfume.
 import '../models/perfume_model.dart';
+// Importa los criterios de orden del catálogo.
+import '../models/sort_option.dart';
 // Importa el servicio de red para consumir la API.
 import '../services/perfume_service.dart';
 
@@ -27,6 +29,8 @@ class PerfumeProvider extends ChangeNotifier {
   String? _errorMessage;
   // Texto escrito por el usuario en la barra de búsqueda.
   String _searchQuery = '';
+  // Criterio de orden elegido en el selector del catálogo.
+  SortOption _sortOption = SortOption.relevance;
   // Bandera que indica si el tema oscuro está activado (componente de investigación).
   bool _isDarkMode = false;
 
@@ -38,18 +42,21 @@ class PerfumeProvider extends ChangeNotifier {
   bool get isDarkMode => _isDarkMode;
   // Getter público que devuelve la cantidad total de favoritos.
   int get favoritesCount => _favoriteIds.length;
+  // Getter público con el criterio de orden actual.
+  SortOption get sortOption => _sortOption;
 
-  // Getter que devuelve los perfumes filtrados según lo que el usuario escriba en el buscador.
+  // Getter que devuelve los perfumes filtrados por el buscador y ordenados según el selector.
   List<Perfume> get filteredPerfumes {
-    // Si no hay texto de búsqueda, retorna la lista completa.
-    if (_searchQuery.trim().isEmpty) return _perfumes;
+    // Si no hay texto de búsqueda, ordena la lista completa.
+    if (_searchQuery.trim().isEmpty) return sortPerfumes(_perfumes, _sortOption);
     // Convierte la búsqueda a minúsculas para comparar sin importar mayúsculas.
     final String query = _searchQuery.toLowerCase();
     // Filtra por nombre del perfume o por marca.
-    return _perfumes.where((perfume) {
+    final List<Perfume> matches = _perfumes.where((perfume) {
       return perfume.title.toLowerCase().contains(query) ||
           perfume.brand.toLowerCase().contains(query);
     }).toList();
+    return sortPerfumes(matches, _sortOption);
   }
 
   // Getter que devuelve únicamente los objetos Perfume que están en el conjunto de favoritos.
@@ -104,6 +111,12 @@ class PerfumeProvider extends ChangeNotifier {
   // Actualiza el texto del buscador y refresca la lista filtrada.
   void updateSearchQuery(String value) {
     _searchQuery = value;
+    notifyListeners();
+  }
+
+  // Cambia el criterio de orden y refresca la cuadrícula.
+  void updateSortOption(SortOption option) {
+    _sortOption = option;
     notifyListeners();
   }
 

@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../providers/perfume_provider.dart';
 // Importa la tarjeta reutilizable de perfume.
 import '../widgets/perfume_card.dart';
+// Importa el selector de orden del catálogo.
+import '../widgets/sort_selector.dart';
 // Importa las demás pantallas para la navegación.
 import 'favorites_screen.dart';
 import 'order_form_screen.dart';
@@ -101,6 +103,12 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+          // Opciones para ordenar el catálogo por precio o calificación.
+          SortSelector(
+            selected: provider.sortOption,
+            onChanged: provider.updateSortOption,
+          ),
+          const SizedBox(height: 8),
           // Área expandida que muestra carga, error o la cuadrícula de perfumes.
           Expanded(child: _buildBody(context, provider, primaryColor)),
         ],
