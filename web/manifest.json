@@ -1,6 +1,6 @@
 {
-    "name": "brisa_essencia_store_app",
-    "short_name": "brisa_essencia_store_app",
+    "name": "Brisa d' Essència",
+    "short_name": "Brisa d' Essència",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#2E401C",
