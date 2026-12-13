@@ -136,17 +136,35 @@ class HomeScreen extends StatelessWidget {
           Expanded(child: _buildBody(context, provider, primaryColor)),
         ],
       ),
-      // Botón flotante para abrir el formulario de reserva (Requisito R7).
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.shopping_bag_outlined),
-        label: const Text('Reservar'),
-        onPressed: () {
-          // Navega a la pantalla del formulario de reserva.
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const OrderFormScreen()),
-          );
-        },
+
+      // Barra inferior fija para evitar que el botón oculte los productos.
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: const Text(
+                'Reservar',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              onPressed: () {
+                // Navega a la pantalla del formulario de reserva.
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OrderFormScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -207,7 +225,8 @@ class HomeScreen extends StatelessWidget {
 
     // 3. Estado con datos: GridView.builder adaptable a móvil y escritorio (Requisito R4).
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+      // Reduce el espacio inferior porque el botón ya no es flotante.
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       itemCount: perfumes.length,
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 240, // Ancho máximo por tarjeta (2 cols en celular, 4-5 en PC).
