@@ -7,12 +7,14 @@ import 'package:provider/provider.dart';
 import '../providers/perfume_provider.dart';
 // Importa la tarjeta reutilizable de perfume.
 import '../widgets/perfume_card.dart';
+// Importa el selector de orden del catálogo.
+import '../widgets/sort_selector.dart';
+// Importa el botón que abre el historial de reservas.
+import '../widgets/reservations_button.dart';
 // Importa las demás pantallas para la navegación.
 import 'favorites_screen.dart';
 import 'order_form_screen.dart';
 import 'perfume_detail_screen.dart';
-// Importa la pantalla del historial de reservas.
-import 'reservations_screen.dart';
 
 // Pantalla principal que muestra el catálogo de perfumes de Brisa d' Essència.
 class HomeScreen extends StatelessWidget {
@@ -106,32 +108,14 @@ class HomeScreen extends StatelessWidget {
           ),
 
           // Botón para consultar el historial de reservas almacenadas.
-          Padding(
-            padding: const EdgeInsets.only(
-              left: 12,
-              right: 12,
-              bottom: 12,
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                icon: const Icon(Icons.history),
-                label: Text(
-                  'Mis Reservas (${provider.reservations.length})',
-                ),
-                onPressed: () {
-                  // Navega a la pantalla del historial de reservas.
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ReservationsScreen(),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
+          ReservationsButton(count: provider.reservations.length),
 
+          // Opciones para ordenar el catálogo por precio o calificación.
+          SortSelector(
+            selected: provider.sortOption,
+            onChanged: provider.updateSortOption,
+          ),
+          const SizedBox(height: 8),
           // Área expandida que muestra carga, error o la cuadrícula de perfumes.
           Expanded(child: _buildBody(context, provider, primaryColor)),
         ],
