@@ -133,12 +133,13 @@ class PerfumeDetailScreen extends StatelessWidget {
                           icon: const Icon(Icons.shopping_bag),
                           label: const Text('Solicitar / Reservar este perfume'),
                           onPressed: () {
-                            // Pasa el nombre del perfume prellenado al formulario de reserva.
+                            // Pasa el nombre y el stock del perfume al formulario de reserva.
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (_) => OrderFormScreen(
                                   initialPerfumeName: perfume.title,
+                                  availableStock: perfume.stock,
                                 ),
                               ),
                             );
