@@ -1,9 +1,16 @@
+
 // Importa Material Design de Flutter.
 import 'package:material_ui/material_ui.dart';
 // Importa los formateadores para aceptar solo dígitos en la cantidad.
 import 'package:flutter/services.dart';
+// Importa Provider para acceder al estado de la aplicación.
+import 'package:provider/provider.dart';
 // Importa la paleta institucional.
 import '../theme/app_theme.dart';
+// Importa el modelo de reservas.
+import '../models/reservation_model.dart';
+// Importa el proveedor de perfumes y reservas.
+import '../providers/perfume_provider.dart';
 // Importa las reglas de validación del formulario.
 import '../utils/validators.dart';
 
@@ -34,6 +41,9 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
   final TextEditingController _quantityController = TextEditingController(text: '1');
   late final TextEditingController _perfumeController;
 
+  // Evita registrar varias veces la misma reserva mientras se guarda.
+  bool _isSaving = false;
+
   @override
   void initState() {
     super.initState();
@@ -53,22 +63,71 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
     super.dispose();
   }
 
-  // Método que ejecuta las validaciones y confirma la reserva si todo es correcto.
-  void _submitOrder() {
-    // Ejecuta cada función 'validator' de los TextFormField dentro del Form.
-    if (_formKey.currentState!.validate()) {
-      // Muestra un mensaje de confirmación en la parte inferior (SnackBar).
+  // Método que ejecuta las validaciones y guarda la reserva.
+  Future<void> _submitOrder() async {
+    // Evita pulsaciones repetidas mientras se guarda.
+    if (_isSaving) return;
+
+    // Ejecuta las validaciones de todos los campos del formulario.
+    if (!_formKey.currentState!.validate()) return;
+
+    // Deshabilita temporalmente el botón de confirmación.
+    setState(() {
+      _isSaving = true;
+    });
+
+    // Crea una reserva con los datos ingresados por el usuario.
+    final Reservation reservation = Reservation(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      perfumeName: _perfumeController.text.trim(),
+      quantity: int.parse(_quantityController.text),
+      date: DateTime.now().toIso8601String(),
+    );
+
+    try {
+      // Guarda la reserva mediante el Provider y SharedPreferences.
+      await context.read<PerfumeProvider>().addReservation(reservation);
+
+      // Verifica que la pantalla continúe activa.
+      if (!mounted) return;
+
+      // Muestra la confirmación después de guardar correctamente.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppTheme.olivePrimary,
           content: Text(
-            'Reserva registrada para ${_nameController.text.trim()} (${_quantityController.text.trim()} u. de ${_perfumeController.text.trim()}).',
+            'Reserva guardada localmente para ${reservation.name} '
+            '(${reservation.quantity} u. de ${reservation.perfumeName}).',
             style: const TextStyle(color: Colors.white),
           ),
         ),
       );
+
       // Regresa a la pantalla anterior tras confirmar.
       Navigator.pop(context);
+
+    } catch (e) {
+      // Informa al usuario si ocurre un error al guardar la reserva.
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: Colors.red,
+          content: Text(
+            'No se pudo guardar la reserva. Intenta nuevamente.',
+            style: TextStyle(color: Colors.white),
+          ),
+        ),
+      );
+
+    } finally {
+      // Habilita nuevamente el botón si la pantalla continúa activa.
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
   }
 
@@ -155,13 +214,15 @@ class _OrderFormScreenState extends State<OrderFormScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Botón para enviar y validar el formulario.
+              // Botón para validar y guardar el formulario.
               SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: _submitOrder,
+                  onPressed: _isSaving ? null : _submitOrder,
                   icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Confirmar Reserva'),
+                  label: Text(
+                    _isSaving ? 'Guardando...' : 'Confirmar Reserva',
+                  ),
                 ),
               ),
             ],

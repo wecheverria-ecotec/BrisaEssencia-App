@@ -1,19 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:brisa_essencia_store_app/providers/perfume_provider.dart';
 import 'package:brisa_essencia_store_app/screens/order_form_screen.dart';
 
-// Abre el formulario desde una pantalla previa, como en la app.
-Future<void> _openForm(WidgetTester tester, OrderFormScreen form) async {
+// Abre el formulario desde una pantalla previa, como en la app. Devuelve el
+// provider para revisar las reservas guardadas.
+Future<PerfumeProvider> _openForm(
+  WidgetTester tester,
+  OrderFormScreen form,
+) async {
+  SharedPreferences.setMockInitialValues({});
+  final provider = PerfumeProvider();
   await tester.pumpWidget(
-    MaterialApp(
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => form),
+    ChangeNotifierProvider.value(
+      value: provider,
+      child: MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => form),
+              ),
+              child: const Text('abrir'),
             ),
-            child: const Text('abrir'),
           ),
         ),
       ),
@@ -21,6 +33,7 @@ Future<void> _openForm(WidgetTester tester, OrderFormScreen form) async {
   );
   await tester.tap(find.text('abrir'));
   await tester.pumpAndSettle();
+  return provider;
 }
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
@@ -81,10 +94,10 @@ void main() {
     expect(quantity.controller!.text, '2');
   });
 
-  testWidgets('una reserva válida confirma sin espacios sobrantes y vuelve', (
+  testWidgets('una reserva válida se guarda sin espacios sobrantes y vuelve', (
     tester,
   ) async {
-    await _openForm(tester, const OrderFormScreen());
+    final provider = await _openForm(tester, const OrderFormScreen());
     await tester.enterText(_field('Nombre completo'), '  Ana Pérez  ');
     await tester.enterText(_field('Correo electrónico'), 'ana@gmail.com');
     await tester.enterText(_field('Nombre del perfume'), 'Gucci Bloom');
@@ -93,8 +106,12 @@ void main() {
 
     expect(find.byType(OrderFormScreen), findsNothing);
     expect(
-      find.text('Reserva registrada para Ana Pérez (2 u. de Gucci Bloom).'),
+      find.text(
+        'Reserva guardada localmente para Ana Pérez (2 u. de Gucci Bloom).',
+      ),
       findsOneWidget,
     );
+    expect(provider.reservations.single.name, 'Ana Pérez');
+    expect(provider.reservations.single.quantity, 2);
   });
 }

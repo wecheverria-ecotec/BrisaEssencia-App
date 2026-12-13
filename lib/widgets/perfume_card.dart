@@ -1,3 +1,4 @@
+
 // Importa los widgets básicos de Flutter.
 import 'package:material_ui/material_ui.dart';
 // Importa el modelo Perfume.
@@ -32,8 +33,11 @@ class PerfumeCard extends StatelessWidget {
     return Card(
       elevation: 3,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      // InkWell añade el efecto táctil (ripple) al presionar la tarjeta.
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+
+      // InkWell añade el efecto táctil al presionar la tarjeta.
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -43,7 +47,7 @@ class PerfumeCard extends StatelessWidget {
             Expanded(
               child: Stack(
                 children: [
-                  // Contenedor blanco con margen interno para encuadrar la botella completa.
+                  // Contenedor blanco para encuadrar la botella completa.
                   Positioned.fill(
                     child: Container(
                       color: Colors.white,
@@ -51,13 +55,19 @@ class PerfumeCard extends StatelessWidget {
                       child: Image.network(
                         perfume.thumbnail,
                         fit: BoxFit.contain,
-                        // Muestra un ícono de respaldo si la imagen falla al cargar.
+
+                        // Muestra un ícono de respaldo si la imagen falla.
                         errorBuilder: (_, _, _) => Center(
-                          child: Icon(Icons.spa, size: 48, color: accentColor),
+                          child: Icon(
+                            Icons.spa,
+                            size: 48,
+                            color: accentColor,
+                          ),
                         ),
                       ),
                     ),
                   ),
+
                   // Botón flotante de favorito en la esquina superior derecha.
                   Positioned(
                     top: 6,
@@ -70,8 +80,12 @@ class PerfumeCard extends StatelessWidget {
                         iconSize: 18,
                         onPressed: onToggleFavorite,
                         icon: Icon(
-                          isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: isFavorite ? Colors.redAccent : Colors.white,
+                          isFavorite
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                          color: isFavorite
+                              ? Colors.redAccent
+                              : Colors.white,
                         ),
                       ),
                     ),
@@ -79,6 +93,7 @@ class PerfumeCard extends StatelessWidget {
                 ],
               ),
             ),
+
             // Sección inferior con marca, nombre y precio del perfume.
             Padding(
               padding: const EdgeInsets.all(10),
@@ -97,18 +112,30 @@ class PerfumeCard extends StatelessWidget {
                       letterSpacing: 1.0,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  // Nombre principal del perfume.
-                  Text(
-                    perfume.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+
+                  const SizedBox(height: 4),
+
+                  // Espacio uniforme para mostrar nombres largos.
+                  SizedBox(
+                    height: 54,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Text(
+                        perfume.title,
+                        maxLines: 3,
+                        softWrap: true,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.25,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
+
                   const SizedBox(height: 6),
+
                   // Fila con el precio y la calificación con estrella.
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -122,10 +149,15 @@ class PerfumeCard extends StatelessWidget {
                           color: accentColor,
                         ),
                       ),
+
                       // Calificación numérica con ícono de estrella.
                       Row(
                         children: [
-                          const Icon(Icons.star, size: 14, color: Colors.amber),
+                          const Icon(
+                            Icons.star,
+                            size: 14,
+                            color: Colors.amber,
+                          ),
                           const SizedBox(width: 2),
                           Text(
                             perfume.rating.toStringAsFixed(1),
