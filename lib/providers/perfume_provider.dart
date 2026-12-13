@@ -1,3 +1,7 @@
+
+// Librería para convertir los datos a formato JSON.
+import 'dart:convert';
+
 // Importa foundation.dart para poder extender de ChangeNotifier.
 import 'package:flutter/foundation.dart';
 // Importa shared_preferences para guardar datos de forma permanente en el dispositivo.
@@ -6,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/perfume_model.dart';
 // Importa los criterios de orden del catálogo.
 import '../models/sort_option.dart';
+// Importa el modelo de reservas.
+import '../models/reservation_model.dart';
 // Importa el servicio de red para consumir la API.
 import '../services/perfume_service.dart';
 
@@ -18,6 +24,11 @@ class PerfumeProvider extends ChangeNotifier {
   static const String _favoritesKey = 'brisa_favorite_ids';
   // Clave constante para guardar la preferencia de modo oscuro en almacenamiento local.
   static const String _darkModeKey = 'brisa_dark_mode';
+  // Clave para guardar las reservas en almacenamiento local.
+  static const String _reservationsKey = 'brisa_reservations';
+
+  // Lista interna de reservas realizadas por el usuario.
+  List<Reservation> _reservations = [];
 
   // Lista interna con todos los perfumes traídos de la API.
   List<Perfume> _perfumes = [];
@@ -45,6 +56,10 @@ class PerfumeProvider extends ChangeNotifier {
   // Getter público con el criterio de orden actual.
   SortOption get sortOption => _sortOption;
 
+  // Getter público que devuelve las reservas almacenadas.
+  List<Reservation> get reservations =>
+      List.unmodifiable(_reservations);
+
   // Getter que devuelve los perfumes filtrados por el buscador y ordenados según el selector.
   List<Perfume> get filteredPerfumes {
     // Si no hay texto de búsqueda, ordena la lista completa.
@@ -66,7 +81,7 @@ class PerfumeProvider extends ChangeNotifier {
 
   // Método inicial que carga las preferencias locales y luego descarga el catálogo.
   Future<void> initApp() async {
-    // Primero lee favoritos y modo oscuro guardados en el dispositivo.
+    // Primero lee favoritos, modo oscuro y reservas guardadas en el dispositivo.
     await _loadLocalPreferences();
     // Después consulta la API REST para llenar el catálogo.
     await loadPerfumes();
@@ -82,6 +97,27 @@ class PerfumeProvider extends ChangeNotifier {
     _favoriteIds = savedIds.map(int.parse).toSet();
     // Lee la preferencia del tema oscuro (por defecto false = tema claro).
     _isDarkMode = prefs.getBool(_darkModeKey) ?? false;
+
+    // Recupera las reservas guardadas en el dispositivo.
+    final String? savedReservations =
+        prefs.getString(_reservationsKey);
+
+    if (savedReservations != null) {
+      try {
+        final List<dynamic> decoded =
+            jsonDecode(savedReservations);
+
+        // Convierte los datos JSON en objetos Reservation.
+        _reservations = decoded
+            .map((item) => Reservation.fromJson(
+                  item as Map<String, dynamic>,
+                ))
+            .toList();
+      } catch (e) {
+        debugPrint('Error al recuperar las reservas: $e');
+      }
+    }
+
     // Avisa a los widgets que las preferencias ya fueron cargadas.
     notifyListeners();
   }
@@ -151,5 +187,36 @@ class PerfumeProvider extends ChangeNotifier {
     // Guarda el valor booleano en SharedPreferences.
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_darkModeKey, _isDarkMode);
+  }
+
+  // Guarda una nueva reserva en el almacenamiento local.
+  Future<void> addReservation(Reservation reservation) async {
+    final SharedPreferences prefs =
+        await SharedPreferences.getInstance();
+
+    // Agrega la nueva reserva al inicio del historial.
+    final updatedReservations = [reservation, ..._reservations];
+
+    // Convierte la lista de reservas a formato JSON.
+    final String reservationsJson = jsonEncode(
+      updatedReservations.map((r) => r.toJson()).toList(),
+    );
+
+    // Guarda las reservas en SharedPreferences.
+    final bool saved = await prefs.setString(
+      _reservationsKey,
+      reservationsJson,
+    );
+
+    // Verifica que la reserva se haya guardado correctamente.
+    if (!saved) {
+      throw Exception('No se pudo guardar la reserva.');
+    }
+
+    // Actualiza la lista interna de reservas.
+    _reservations = updatedReservations;
+
+    // Notifica los cambios a la interfaz.
+    notifyListeners();
   }
 }

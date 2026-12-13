@@ -1,3 +1,4 @@
+
 // Importa Material Design de Flutter.
 import 'package:material_ui/material_ui.dart';
 // Importa Provider para leer y escuchar el estado de PerfumeProvider.
@@ -12,6 +13,8 @@ import '../widgets/sort_selector.dart';
 import 'favorites_screen.dart';
 import 'order_form_screen.dart';
 import 'perfume_detail_screen.dart';
+// Importa la pantalla del historial de reservas.
+import 'reservations_screen.dart';
 
 // Pantalla principal que muestra el catálogo de perfumes de Brisa d' Essència.
 class HomeScreen extends StatelessWidget {
@@ -103,6 +106,34 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+
+          // Botón para consultar el historial de reservas almacenadas.
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 12,
+              right: 12,
+              bottom: 12,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.history),
+                label: Text(
+                  'Mis Reservas (${provider.reservations.length})',
+                ),
+                onPressed: () {
+                  // Navega a la pantalla del historial de reservas.
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ReservationsScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+
           // Opciones para ordenar el catálogo por precio o calificación.
           SortSelector(
             selected: provider.sortOption,
@@ -113,17 +144,35 @@ class HomeScreen extends StatelessWidget {
           Expanded(child: _buildBody(context, provider, primaryColor)),
         ],
       ),
-      // Botón flotante para abrir el formulario de reserva (Requisito R7).
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.shopping_bag_outlined),
-        label: const Text('Reservar'),
-        onPressed: () {
-          // Navega a la pantalla del formulario de reserva.
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const OrderFormScreen()),
-          );
-        },
+
+      // Barra inferior fija para evitar que el botón oculte los productos.
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.shopping_bag_outlined),
+              label: const Text(
+                'Reservar',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              onPressed: () {
+                // Navega a la pantalla del formulario de reserva.
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OrderFormScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -184,7 +233,8 @@ class HomeScreen extends StatelessWidget {
 
     // 3. Estado con datos: GridView.builder adaptable a móvil y escritorio (Requisito R4).
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+      // Reduce el espacio inferior porque el botón ya no es flotante.
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       itemCount: perfumes.length,
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 240, // Ancho máximo por tarjeta (2 cols en celular, 4-5 en PC).
